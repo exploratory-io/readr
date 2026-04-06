@@ -106,8 +106,16 @@ void CollectorDate::setValue(int i, const Token& t) {
     std::string std_string(string.first, string.second);
 
     parser_.setDate(std_string.c_str());
-    bool res =
-        (format_.empty()) ? parser_.parseLocaleDate() : parser_.parse(format_);
+    bool res;
+    if (!format_.empty()) {
+      res = parser_.parse(format_);
+    } else if (!pLocale_->dateOrder_.empty() &&
+               pLocale_->dateOrder_.find('_') == std::string::npos) {
+      // Explicit date-only order (e.g. "mdy", "dmy")
+      res = parser_.parseDateOrder(pLocale_->dateOrder_);
+    } else {
+      res = parser_.parseLocaleDate();
+    }
 
     if (!res) {
       warn(t.row(), t.col(), "date like " + format_, std_string);
@@ -141,8 +149,16 @@ void CollectorDateTime::setValue(int i, const Token& t) {
     std::string std_string(string.first, string.second);
 
     parser_.setDate(std_string.c_str());
-    bool res =
-        (format_.empty()) ? parser_.parseISO8601() : parser_.parse(format_);
+    bool res;
+    if (!format_.empty()) {
+      res = parser_.parse(format_);
+    } else if (!pLocale_->dateOrder_.empty() &&
+               pLocale_->dateOrder_.find('_') != std::string::npos) {
+      // Explicit datetime order (e.g. "mdy_hms", "dmy_hm")
+      res = parser_.parseDateOrder(pLocale_->dateOrder_);
+    } else {
+      res = parser_.parseISO8601();
+    }
 
     if (!res) {
       warn(t.row(), t.col(), "date like " + format_, std_string);
