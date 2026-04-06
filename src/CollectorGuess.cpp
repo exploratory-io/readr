@@ -123,7 +123,8 @@ static bool isDateTime(const std::string& x, LocaleInfo* pLocale) {
   // Explicit datetime order (has '_' suffix, e.g. "mdy_hms", "dmy_hm")
   if (!pLocale->dateOrder_.empty() &&
       pLocale->dateOrder_.find('_') != std::string::npos) {
-    return parser.parseDateOrder(pLocale->dateOrder_);
+    if (!parser.parseDateOrder(pLocale->dateOrder_)) return false;
+    return parser.makeDateTime().validDateTime();
   }
 
   // If a date-only order is explicitly set, don't match as datetime
