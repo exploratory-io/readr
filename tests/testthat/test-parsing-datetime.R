@@ -386,3 +386,63 @@ test_that("parse_datetime parses dmy_hms with locale date_order", {
   result <- parse_datetime(c("02/10/2024 14:30:00"), locale = loc)
   expect_equal(result, as.POSIXct("2024-10-02 14:30:00", tz = "UTC"))
 })
+
+# --- end-to-end read_csv() tests with date_order ---
+
+test_that("read_csv() reads MDY date column with explicit date_order", {
+  csv <- "id,date\n1,10/02/2024\n2,03/15/2024\n3,12/31/2023"
+  result <- read_csv(I(csv), locale = locale(date_order = "mdy"), show_col_types = FALSE)
+  expect_s3_class(result$date, "Date")
+  expect_equal(result$date, as.Date(c("2024-10-02", "2024-03-15", "2023-12-31")))
+})
+
+test_that("read_csv() reads DMY date column with explicit date_order", {
+  csv <- "id,date\n1,02/10/2024\n2,15/03/2024\n3,31/12/2023"
+  result <- read_csv(I(csv), locale = locale(date_order = "dmy"), show_col_types = FALSE)
+  expect_s3_class(result$date, "Date")
+  expect_equal(result$date, as.Date(c("2024-10-02", "2024-03-15", "2023-12-31")))
+})
+
+test_that("read_csv() reads MDY datetime column with explicit date_order", {
+  csv <- "id,dt\n1,10/02/2024 14:30:00\n2,03/15/2024 08:00:00"
+  result <- read_csv(I(csv), locale = locale(date_order = "mdy_hms"), show_col_types = FALSE)
+  expect_s3_class(result$dt, "POSIXct")
+  expect_equal(result$dt, as.POSIXct(c("2024-10-02 14:30:00", "2024-03-15 08:00:00"), tz = "UTC"))
+})
+
+test_that("read_csv() reads DMY datetime column with explicit date_order", {
+  csv <- "id,dt\n1,02/10/2024 14:30:00\n2,15/03/2024 08:00:00"
+  result <- read_csv(I(csv), locale = locale(date_order = "dmy_hms"), show_col_types = FALSE)
+  expect_s3_class(result$dt, "POSIXct")
+  expect_equal(result$dt, as.POSIXct(c("2024-10-02 14:30:00", "2024-03-15 08:00:00"), tz = "UTC"))
+})
+
+test_that("read_csv() auto-detects unambiguous DMY year-last dates without date_order", {
+  # 15 > 12 so unambiguously day-first (DMY)
+  csv <- "id,date\n1,15/03/2024\n2,20/01/2024\n3,25/12/2023"
+  result <- read_csv(I(csv), show_col_types = FALSE)
+  expect_s3_class(result$date, "Date")
+  expect_equal(result$date, as.Date(c("2024-03-15", "2024-01-20", "2023-12-25")))
+})
+
+test_that("read_csv() auto-detects ambiguous year-last dates as MDY by default", {
+  # 10/02/2024 is ambiguous; 03/15/2024 disambiguates to MDY (15 > 12)
+  csv <- "id,date\n1,10/02/2024\n2,03/15/2024\n3,07/04/2024"
+  result <- read_csv(I(csv), show_col_types = FALSE)
+  expect_s3_class(result$date, "Date")
+  expect_equal(result$date, as.Date(c("2024-10-02", "2024-03-15", "2024-07-04")))
+})
+
+test_that("read_csv() handles NA values in MDY date column", {
+  csv <- "id,date\n1,10/02/2024\n2,NA\n3,03/15/2024"
+  result <- read_csv(I(csv), locale = locale(date_order = "mdy"), show_col_types = FALSE)
+  expect_s3_class(result$date, "Date")
+  expect_equal(result$date, as.Date(c("2024-10-02", NA, "2024-03-15")))
+})
+
+test_that("read_csv() reads dot-separated MDY dates", {
+  csv <- "id,date\n1,10.02.2024\n2,03.15.2024"
+  result <- read_csv(I(csv), locale = locale(date_order = "mdy"), show_col_types = FALSE)
+  expect_s3_class(result$date, "Date")
+  expect_equal(result$date, as.Date(c("2024-10-02", "2024-03-15")))
+})

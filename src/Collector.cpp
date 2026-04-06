@@ -29,9 +29,16 @@ CollectorPtr Collector::create(const cpp11::list& spec, LocaleInfo* pLocale) {
   }
   if (subclass == "collector_date") {
     SEXP format_ = spec["format"];
-    std::string format = (Rf_isNull(format_)) != 0U
-                             ? pLocale->dateFormat_
-                             : cpp11::as_cpp<std::string>(format_);
+    std::string format;
+    if ((Rf_isNull(format_)) == 0U) {
+      // Explicit format given by user
+      format = cpp11::as_cpp<std::string>(format_);
+    } else if (pLocale->dateOrder_.empty()) {
+      // No date_order set: use locale date format (e.g. "%AD" -> ISO8601)
+      format = pLocale->dateFormat_;
+    }
+    // When date_order is set and no explicit format: leave format empty
+    // so setValue() will dispatch through parseDateOrder()
     return CollectorPtr(new CollectorDate(pLocale, format));
   }
   if (subclass == "collector_datetime") {
