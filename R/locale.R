@@ -32,6 +32,10 @@
 #' @param asciify Should diacritics be stripped from date names and converted to
 #'   ASCII? This is useful if you're dealing with ASCII data where the correct
 #'   spellings have been lost. Requires the \pkg{stringi} package.
+#' @param date_order Order of date components for auto-detection. One of
+#'   `"ymd"`, `"ydm"`, `"mdy"`, `"myd"`, `"dmy"`, `"dym"`, or those combined
+#'   with a time suffix: `"_hms"`, `"_hm"`, or `"_h"` (e.g. `"mdy_hms"`).
+#'   Use `NULL` (default) for automatic detection.
 #' @export
 #' @examples
 #' locale()
@@ -76,6 +80,8 @@ locale <- function(
 
   tz <- check_tz(tz)
   check_encoding(encoding)
+
+  if (!is.null(date_order)) check_string(date_order)
 
   valid_date_orders <- c(
     "ymd", "ydm", "mdy", "myd", "dmy", "dym",
