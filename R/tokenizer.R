@@ -39,12 +39,15 @@ NULL
 #'   comment characters will be silently ignored.
 #' @param na Character vector of strings to interpret as missing values. Set this
 #'   option to `character()` to indicate no missing values.
-#' @param quoted_na Should missing values inside quotes be treated as missing
-#'   values (the default) or strings.
+#' @param quoted_na `r lifecycle::badge("deprecated")` Should missing values
+#'   inside quotes be treated as missing values (the default) or strings. This
+#'   parameter is only supported in certain legacy functions (e.g., the
+#'   `read_*_chunked()` functions) or when requesting the legacy first edition
+#'   parser with [read_delim()] and friends.
 #' @param delim Single character used to separate fields within a record.
 #' @param quote Single character used to quote strings.
-#' @param trim_ws Should leading and trailing whitespace be trimmed from
-#'   each field before parsing it?
+#' @param trim_ws Should leading and trailing whitespace (ASCII spaces and tabs) be trimmed from
+#'     each field before parsing it?
 #' @param escape_double Does the file escape quotes by doubling them?
 #'   i.e. If this option is `TRUE`, the value `""""` represents
 #'   a single quote, `\"`.
@@ -55,11 +58,17 @@ NULL
 #' @param skip_empty_rows Should blank rows be ignored altogether? i.e. If this
 #'   option is `TRUE` then blank rows will not be represented at all.  If it is
 #'   `FALSE` then they will be represented by `NA` values in all the columns.
-tokenizer_delim <- function(delim, quote = '"', na = "NA", quoted_na = TRUE, comment = "",
-                            trim_ws = TRUE,
-                            escape_double = TRUE,
-                            escape_backslash = FALSE,
-                            skip_empty_rows = TRUE) {
+tokenizer_delim <- function(
+  delim,
+  quote = '"',
+  na = "NA",
+  quoted_na = TRUE,
+  comment = "",
+  trim_ws = TRUE,
+  escape_double = TRUE,
+  escape_backslash = FALSE,
+  skip_empty_rows = TRUE
+) {
   structure(
     list(
       delim = delim,
@@ -78,9 +87,14 @@ tokenizer_delim <- function(delim, quote = '"', na = "NA", quoted_na = TRUE, com
 
 #' @export
 #' @rdname Tokenizers
-tokenizer_csv <- function(na = "NA", quoted_na = TRUE, quote = "\"",
-                          comment = "", trim_ws = TRUE,
-                          skip_empty_rows = TRUE) {
+tokenizer_csv <- function(
+  na = "NA",
+  quoted_na = TRUE,
+  quote = "\"",
+  comment = "",
+  trim_ws = TRUE,
+  skip_empty_rows = TRUE
+) {
   tokenizer_delim(
     delim = ",",
     na = na,
@@ -96,9 +110,14 @@ tokenizer_csv <- function(na = "NA", quoted_na = TRUE, quote = "\"",
 
 #' @export
 #' @rdname Tokenizers
-tokenizer_tsv <- function(na = "NA", quoted_na = TRUE, quote = "\"",
-                          comment = "", trim_ws = TRUE,
-                          skip_empty_rows = TRUE) {
+tokenizer_tsv <- function(
+  na = "NA",
+  quoted_na = TRUE,
+  quote = "\"",
+  comment = "",
+  trim_ws = TRUE,
+  skip_empty_rows = TRUE
+) {
   tokenizer_delim(
     delim = "\t",
     na = na,
@@ -115,14 +134,16 @@ tokenizer_tsv <- function(na = "NA", quoted_na = TRUE, quote = "\"",
 #' @export
 #' @rdname Tokenizers
 tokenizer_line <- function(na = character(), skip_empty_rows = TRUE) {
-  structure(list(na = na, skip_empty_rows = skip_empty_rows),
-            class = "tokenizer_line")
+  structure(
+    list(na = na, skip_empty_rows = skip_empty_rows),
+    class = "tokenizer_line"
+  )
 }
 
 #' @export
 #' @rdname Tokenizers
-tokenizer_log <- function() {
-  structure(list(), class = "tokenizer_log")
+tokenizer_log <- function(trim_ws) {
+  structure(list(trim_ws = trim_ws), class = "tokenizer_log")
 }
 
 
@@ -131,16 +152,32 @@ tokenizer_log <- function() {
 #' @param begin,end Begin and end offsets for each file. These are C++
 #'   offsets so the first column is column zero, and the ranges are
 #'   [begin, end) (i.e inclusive-exclusive).
-tokenizer_fwf <- function(begin, end, na = "NA", comment = "", trim_ws = TRUE,
-                          skip_empty_rows = TRUE) {
-  structure(list(begin = as.integer(begin), end = as.integer(end), na = na, comment = comment,
-                 trim_ws = trim_ws, skip_empty_rows = skip_empty_rows),
-            class = "tokenizer_fwf")
+tokenizer_fwf <- function(
+  begin,
+  end,
+  na = "NA",
+  comment = "",
+  trim_ws = TRUE,
+  skip_empty_rows = TRUE
+) {
+  structure(
+    list(
+      begin = as.integer(begin),
+      end = as.integer(end),
+      na = na,
+      comment = comment,
+      trim_ws = trim_ws,
+      skip_empty_rows = skip_empty_rows
+    ),
+    class = "tokenizer_fwf"
+  )
 }
 
 #' @export
 #' @rdname Tokenizers
 tokenizer_ws <- function(na = "NA", comment = "", skip_empty_rows = TRUE) {
-  structure(list(na = na, comment = comment, skip_empty_rows = skip_empty_rows),
-            class = "tokenizer_ws")
+  structure(
+    list(na = na, comment = comment, skip_empty_rows = skip_empty_rows),
+    class = "tokenizer_ws"
+  )
 }

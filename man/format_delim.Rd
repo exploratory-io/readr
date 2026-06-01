@@ -13,7 +13,8 @@ format_delim(
   na = "NA",
   append = FALSE,
   col_names = !append,
-  quote_escape = "double",
+  quote = c("needed", "all", "none"),
+  escape = c("double", "backslash", "none"),
   eol = "\\n"
 )
 
@@ -22,7 +23,8 @@ format_csv(
   na = "NA",
   append = FALSE,
   col_names = !append,
-  quote_escape = "double",
+  quote = c("needed", "all", "none"),
+  escape = c("double", "backslash", "none"),
   eol = "\\n"
 )
 
@@ -31,7 +33,8 @@ format_csv2(
   na = "NA",
   append = FALSE,
   col_names = !append,
-  quote_escape = "double",
+  quote = c("needed", "all", "none"),
+  escape = c("double", "backslash", "none"),
   eol = "\\n"
 )
 
@@ -40,7 +43,8 @@ format_tsv(
   na = "NA",
   append = FALSE,
   col_names = !append,
-  quote_escape = "double",
+  quote = c("needed", "all", "none"),
+  escape = c("double", "backslash", "none"),
   eol = "\\n"
 )
 }
@@ -61,9 +65,21 @@ file is created.}
 \item{col_names}{If \code{FALSE}, column names will not be included at the top of the file. If \code{TRUE},
 column names will be included. If not specified, \code{col_names} will take the opposite value given to \code{append}.}
 
-\item{quote_escape}{The type of escaping to use for quoted values, one of
-\code{"double"}, \code{"backslash"} or \code{"none"}. You can also use \code{FALSE}, which is
-equivalent to "none". The default is \code{"double"}, which is expected format for Excel.}
+\item{quote}{How to handle fields which contain characters that need to be
+quoted.
+\itemize{
+\item \code{needed} - Values are only quoted if needed: if they contain a delimiter,
+quote, or newline.
+\item \code{all} - Quote all fields.
+\item \code{none} - Never quote fields.
+}}
+
+\item{escape}{The type of escape to use when quotes are in the data.
+\itemize{
+\item \code{double} - quotes are escaped by doubling them.
+\item \code{backslash} - quotes are escaped by a preceding backslash.
+\item \code{none} - quotes are not escaped.
+}}
 
 \item{eol}{The end of line character to use. Most commonly either \code{"\\n"} for
 Unix style newlines, or \code{"\\r\\n"} for Windows style newlines.}
@@ -99,11 +115,10 @@ Three extensions are currently supported: \code{.gz} for gzip compression, \code
 }
 
 \examples{
-data(band_members, package = "dplyr")
 # format_()* functions are useful for testing and reprexes
-cat(format_csv(band_members))
-cat(format_tsv(band_members))
-cat(format_delim(band_members, ";"))
+cat(format_csv(mtcars))
+cat(format_tsv(mtcars))
+cat(format_delim(mtcars, ";"))
 
 # Specifying missing values
 df <- data.frame(x = c(1, NA, 3))

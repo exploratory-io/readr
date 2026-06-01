@@ -10,7 +10,7 @@ read_file(file, locale = default_locale())
 
 read_file_raw(file)
 
-write_file(x, file, append = FALSE, path = deprecated())
+write_file(x, file, append = FALSE)
 }
 \arguments{
 \item{file}{Either a path to a file, a connection, or literal data
@@ -19,12 +19,11 @@ write_file(x, file, append = FALSE, path = deprecated())
 Files ending in \code{.gz}, \code{.bz2}, \code{.xz}, or \code{.zip} will
 be automatically uncompressed. Files starting with \verb{http://},
 \verb{https://}, \verb{ftp://}, or \verb{ftps://} will be automatically
-downloaded. Remote gz files can also be automatically downloaded and
+downloaded. Remote \code{.gz} files can also be automatically downloaded and
 decompressed.
 
-Literal data is most useful for examples and tests. It must contain at
-least one new line to be recognised as data (instead of a path) or be a
-vector of greater than length 1.
+Literal data is most useful for examples and tests. To be recognised as
+literal data, wrap the input with \code{I()}.
 
 Using a value of \code{\link[=clipboard]{clipboard()}} will read from the system clipboard.}
 
@@ -39,8 +38,6 @@ names.}
 \item{append}{If \code{FALSE}, will overwrite existing file. If \code{TRUE},
 will append to existing file. In both cases, if the file does not exist a new
 file is created.}
-
-\item{path}{\Sexpr[results=rd, stage=render]{lifecycle::badge("deprecated")}}
 }
 \value{
 \code{read_file}: A length 1 character vector.
@@ -63,5 +60,5 @@ x <- format_csv(mtcars[1:6, ])
 write_file(x, tmp)
 identical(x, read_file(tmp))
 
-read_lines(x)
+read_lines(I(x))
 }

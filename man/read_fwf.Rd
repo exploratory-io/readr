@@ -6,12 +6,14 @@
 \alias{fwf_widths}
 \alias{fwf_positions}
 \alias{fwf_cols}
-\title{Read a fixed width file into a tibble}
+\title{Read a fixed-width file into a tibble}
 \usage{
 read_fwf(
   file,
-  col_positions,
+  col_positions = fwf_empty(file, skip, n = guess_max),
   col_types = NULL,
+  col_select = NULL,
+  id = NULL,
   locale = default_locale(),
   na = c("", "NA"),
   comment = "",
@@ -20,13 +22,17 @@ read_fwf(
   n_max = Inf,
   guess_max = min(n_max, 1000),
   progress = show_progress(),
+  name_repair = "unique",
+  num_threads = readr_threads(),
+  show_col_types = should_show_types(),
+  lazy = should_read_lazy(),
   skip_empty_rows = TRUE
 )
 
 fwf_empty(
   file,
   skip = 0,
-  skip_empty_rows = FALSE,
+  skip_empty_rows = deprecated(),
   col_names = NULL,
   comment = "",
   n = 100L
@@ -34,7 +40,7 @@ fwf_empty(
 
 fwf_widths(widths, col_names = NULL)
 
-fwf_positions(start, end, col_names = NULL)
+fwf_positions(start, end = NULL, col_names = NULL)
 
 fwf_cols(...)
 }
@@ -45,28 +51,28 @@ fwf_cols(...)
 Files ending in \code{.gz}, \code{.bz2}, \code{.xz}, or \code{.zip} will
 be automatically uncompressed. Files starting with \verb{http://},
 \verb{https://}, \verb{ftp://}, or \verb{ftps://} will be automatically
-downloaded. Remote gz files can also be automatically downloaded and
+downloaded. Remote \code{.gz} files can also be automatically downloaded and
 decompressed.
 
-Literal data is most useful for examples and tests. It must contain at
-least one new line to be recognised as data (instead of a path) or be a
-vector of greater than length 1.
+Literal data is most useful for examples and tests. To be recognised as
+literal data, wrap the input with \code{I()}.
 
 Using a value of \code{\link[=clipboard]{clipboard()}} will read from the system clipboard.}
 
 \item{col_positions}{Column positions, as created by \code{\link[=fwf_empty]{fwf_empty()}},
-\code{\link[=fwf_widths]{fwf_widths()}} or \code{\link[=fwf_positions]{fwf_positions()}}. To read in only selected fields,
-use \code{\link[=fwf_positions]{fwf_positions()}}. If the width of the last column is variable (a
-ragged fwf file), supply the last end position as NA.}
+\code{fwf_widths()}, \code{fwf_positions()}, or \code{fwf_cols()}. To read in only
+selected fields, use \code{fwf_positions()}. If the width of the last column
+is variable (a ragged fwf file), supply the last end position as \code{NA}.}
 
 \item{col_types}{One of \code{NULL}, a \code{\link[=cols]{cols()}} specification, or
 a string. See \code{vignette("readr")} for more details.
 
-If \code{NULL}, all column types will be imputed from the first 1000 rows
-on the input. This is convenient (and fast), but not robust. If the
-imputation fails, you'll need to supply the correct types yourself.
+If \code{NULL}, all column types will be inferred from \code{guess_max} rows of the
+input, interspersed throughout the file. This is convenient (and fast),
+but not robust. If the guessed types are wrong, you'll need to increase
+\code{guess_max} or supply the correct types yourself.
 
-If a column specification created by \code{\link[=cols]{cols()}}, it must contain
+Column specifications created by \code{\link[=list]{list()}} or \code{\link[=cols]{cols()}} must contain
 one column specification for each column. If you only want to read a
 subset of the columns, use \code{\link[=cols_only]{cols_only()}}.
 
@@ -84,11 +90,23 @@ character represents one column:
 \item t = time
 \item ? = guess
 \item _ or - = skip
+}
 
 By default, reading a file without a column specification will print a
 message showing what \code{readr} guessed they were. To remove this message,
-use \code{col_types = cols()}.
-}}
+set \code{show_col_types = FALSE} or set \code{options(readr.show_col_types = FALSE)}.}
+
+\item{col_select}{Columns to include in the results. You can use the same
+mini-language as \code{dplyr::select()} to refer to the columns by name. Use
+\code{c()} to use more than one selection expression. Although this
+usage is less common, \code{col_select} also accepts a numeric column index. See
+\code{\link[tidyselect:language]{?tidyselect::language}} for full details on the
+selection language.}
+
+\item{id}{The name of a column in which to store the file path. This is
+useful when reading multiple input files and there is data in the file
+paths, such as the data collection date. If \code{NULL} (the default) no extra
+column is created.}
 
 \item{locale}{The locale controls defaults that vary from place to place.
 The default locale is US-centric (like R), but you can use
@@ -102,20 +120,61 @@ option to \code{character()} to indicate no missing values.}
 \item{comment}{A string used to identify comments. Any text after the
 comment characters will be silently ignored.}
 
-\item{trim_ws}{Should leading and trailing whitespace be trimmed from
+\item{trim_ws}{Should leading and trailing whitespace (ASCII spaces and tabs) be trimmed from
 each field before parsing it?}
 
 \item{skip}{Number of lines to skip before reading data.}
 
-\item{n_max}{Maximum number of records to read.}
+\item{n_max}{Maximum number of lines to read.}
 
-\item{guess_max}{Maximum number of records to use for guessing column types.}
+\item{guess_max}{Maximum number of lines to use for guessing column types.
+Will never use more than the number of lines read.
+See \code{vignette("column-types", package = "readr")} for more details.}
 
 \item{progress}{Display a progress bar? By default it will only display
-in an interactive session and not while knitting a document. The display
-is updated every 50,000 values and will only display if estimated reading
-time is 5 seconds or more. The automatic progress bar can be disabled by
-setting option \code{readr.show_progress} to \code{FALSE}.}
+in an interactive session and not while knitting a document. The automatic
+progress bar can be disabled by setting option \code{readr.show_progress} to
+\code{FALSE}.}
+
+\item{name_repair}{Handling of column names. The default behaviour is to
+ensure column names are \code{"unique"}. Various repair strategies are
+supported:
+\itemize{
+\item \code{"minimal"}: No name repair or checks, beyond basic existence of names.
+\item \code{"unique"} (default value): Make sure names are unique and not empty.
+\item \code{"check_unique"}: No name repair, but check they are \code{unique}.
+\item \code{"unique_quiet"}: Repair with the \code{unique} strategy, quietly.
+\item \code{"universal"}: Make the names \code{unique} and syntactic.
+\item \code{"universal_quiet"}: Repair with the \code{universal} strategy, quietly.
+\item A function: Apply custom name repair (e.g., \code{name_repair = make.names}
+for names in the style of base R).
+\item A purrr-style anonymous function, see \code{\link[rlang:as_function]{rlang::as_function()}}.
+}
+
+This argument is passed on as \code{repair} to \code{\link[vctrs:vec_as_names]{vctrs::vec_as_names()}}.
+See there for more details on these terms and the strategies used
+to enforce them.}
+
+\item{num_threads}{The number of processing threads to use for initial
+parsing and lazy reading of data. If your data contains newlines within
+fields the parser should automatically detect this and fall back to using
+one thread only. However if you know your file has newlines within quoted
+fields it is safest to set \code{num_threads = 1} explicitly.}
+
+\item{show_col_types}{If \code{FALSE}, do not show the guessed column types. If
+\code{TRUE} always show the column types, even if they are supplied. If \code{NULL}
+(the default) only show the column types if they are not explicitly supplied
+by the \code{col_types} argument.}
+
+\item{lazy}{Read values lazily? By default, this is \code{FALSE}, because there
+are special considerations when reading a file lazily that have tripped up
+some users. Specifically, things get tricky when reading and then writing
+back into the same file. But, in general, lazy reading (\code{lazy = TRUE}) has
+many benefits, especially for interactive use and when your downstream work
+only involves a subset of the rows or columns.
+
+Learn more in \code{\link[=should_read_lazy]{should_read_lazy()}} and in the documentation for the
+\code{altrep} argument of \code{\link[vroom:vroom]{vroom::vroom()}}.}
 
 \item{skip_empty_rows}{Should blank rows be ignored altogether? i.e. If this
 option is \code{TRUE} then blank rows will not be represented at all.  If it is
@@ -126,11 +185,13 @@ option is \code{TRUE} then blank rows will not be represented at all.  If it is
 \item{n}{Number of lines the tokenizer will read to determine file structure. By default
 it is set to 100.}
 
-\item{widths}{Width of each field. Use NA as width of last field when
-reading a ragged fwf file.}
+\item{widths}{Width of each field. Use \code{NA} as the width of the last field
+when reading a ragged fixed-width file.}
 
 \item{start, end}{Starting and ending (inclusive) positions of each field.
-Use NA as last end field when reading a ragged fwf file.}
+\strong{Positions are 1-based}: the first character in a line is at position 1.
+Use \code{NA} as the last value of \code{end} when reading a ragged fixed-width
+file.}
 
 \item{...}{If the first element is a data frame,
 then it must have all numeric columns and either one or two rows.
@@ -140,12 +201,59 @@ positions. The elements of \code{...} are used to construct a data frame
 with or or two rows as above.}
 }
 \description{
-A fixed width file can be a very compact representation of numeric data.
-It's also very fast to parse, because every field is in the same place in
-every line. Unfortunately, it's painful to parse because you need to
-describe the length of every field. Readr aims to make it as easy as possible
-by providing a number of different ways to describe the field structure.
+Fixed-width files store tabular data with each field occupying a specific
+range of character positions in every line. Once the fields are identified,
+converting them to the appropriate R types works just like for delimited
+files. The unique challenge with fixed-width files is describing where each
+field begins and ends. \pkg{readr} tries to ease this pain by offering a
+few different ways to specify the field structure:
+\itemize{
+\item \code{fwf_empty()} - Guesses based on the positions of empty columns. This is
+the default. (Note that \code{fwf_empty()} returns 0-based positions, for
+internal use.)
+\item \code{fwf_widths()} - Supply the widths of the columns.
+\item \code{fwf_positions()} - Supply paired vectors of start and end positions. These
+are interpreted as 1-based positions, so are off-by-one compared to the
+output of \code{fwf_empty()}.
+\item \code{fwf_cols()} - Supply named arguments of paired start and end positions or
+column widths.
 }
+
+Note: \code{fwf_empty()} cannot work with a connection or with any of the input
+types that involve a connection internally, which includes remote and
+compressed files. The reason is that this would necessitate reading from the
+connection twice. In these cases, you'll have to either provide the field
+structure explicitly with another \verb{fwf_*()} function or download (and
+decompress, if relevant) the file first.
+}
+\details{
+Here's a enhanced example using the contents of the file accessed via
+\code{readr_example("fwf-sample.txt")}.
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{         1         2         3         4
+123456789012345678901234567890123456789012
+[     name 20      ][state 10][  ssn 12  ]
+John Smith          WA        418-Y11-4111
+Mary Hartford       CA        319-Z19-4341
+Evan Nolan          IL        219-532-c301
+}\if{html}{\out{</div>}}
+
+Here are some valid field specifications for the above (they aren't all
+equivalent! but they are all valid):
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{fwf_widths(c(20, 10, 12), c("name", "state", "ssn"))
+fwf_positions(c(1, 30), c(20, 42), c("name", "ssn"))
+fwf_cols(state = c(21, 30), last = c(6, 20), first = c(1, 4), ssn = c(31, 42))
+fwf_cols(name = c(1, 20), ssn = c(30, 42))
+fwf_cols(name = 20, state = 10, ssn = 12)
+}\if{html}{\out{</div>}}
+}
+\section{Second edition changes}{
+
+Comments are now only ignored if they appear at the start of a line.
+Comments elsewhere in a line are no longer treated specially.
+}
+
 \examples{
 fwf_sample <- readr_example("fwf-sample.txt")
 writeLines(read_lines(fwf_sample))

@@ -11,19 +11,22 @@
 #' @return An object of the built-in class of `x`.
 #' @export
 #' @examples
-#' if (requireNamespace("dplyr")) {
-#'   read_builtin("starwars", "dplyr")
-#'
-#'   read_builtin("storms", "dplyr")
-#'}
+#' read_builtin("mtcars", "datasets")
 read_builtin <- function(x, package = NULL) {
   warn_to_error <- function(e) {
     stop(conditionMessage(e), call. = FALSE)
   }
+  check_string(x)
+  check_string(package, optional = TRUE)
   tryCatch(
     warning = function(e) warn_to_error(e),
     expr = {
-      res <- utils::data(list = list(x), package = package, envir = environment(), verbose = FALSE)
+      res <- utils::data(
+        list = x,
+        package = package,
+        envir = environment(),
+        verbose = FALSE
+      )
       get(res[[1]], envir = environment())
     }
   )

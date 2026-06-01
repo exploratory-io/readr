@@ -7,7 +7,8 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
+```{r}
+#| include: false
 library(readr)
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
@@ -97,7 +98,8 @@ Note that these are only used as defaults. If individual times have timezones an
 
 Note that once you have the date in R, changing the time zone just changes its printed representation - it still represents the same instants of time. If you've loaded non-UTC data, and want to display it as UTC, try this snippet of code:
 
-```{r, eval = FALSE}
+```{r}
+#| eval: false
 is_datetime <- sapply(df, inherits, "POSIXct")
 df[is_datetime] <- lapply(df[is_datetime], function(x) {
   attr(x, "tzone") <- "UTC"
@@ -147,7 +149,7 @@ x
 y
 identical(x, y)
 
-# But they have difference encodings:
+# But they have different encodings:
 Encoding(x)
 Encoding(y)
 
@@ -165,7 +167,7 @@ parse_character(y)
 parse_character(y, locale = locale(encoding = "latin1"))
 ```
 
-If you don't know what encoding the file uses, try `guess_encoding()`. It's not 100% perfect (as it's fundamentally a heuristic), but should at least get you pointed in the right direction:
+If you don't know what encoding the file uses, try [`guess_encoding()`](https://readr.tidyverse.org/reference/encoding.html). It's not 100% perfect (as it's fundamentally a heuristic), but should at least get you pointed in the right direction:
 
 ```{r}
 guess_encoding(x)

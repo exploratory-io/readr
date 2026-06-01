@@ -21,20 +21,22 @@ The default locale is US-centric (like R), but you can use
 the default time zone, encoding, decimal mark, big mark, and day/month
 names.}
 
-\item{trim_ws}{Should leading and trailing whitespace be trimmed from
+\item{trim_ws}{Should leading and trailing whitespace (ASCII spaces and tabs) be trimmed from
 each field before parsing it?}
 }
 \value{
 A numeric vector (double) of parsed numbers.
 }
 \description{
-This drops any non-numeric characters before or after the first number.
-The grouping mark specified by the locale is ignored inside the number.
+This parses the first number it finds, dropping any non-numeric characters
+before the first number and all characters after the first number. The
+grouping mark specified by the locale is ignored inside the number.
 }
 \examples{
 ## These all return 1000
-parse_number("$1,000")     ## leading $ and grouping character , ignored
-parse_number("euro1,000")  ## leading non-numeric euro ignored
+parse_number("$1,000") ## leading `$` and grouping character `,` ignored
+parse_number("euro1,000") ## leading non-numeric euro ignored
+parse_number("t1000t1000") ## only parses first number found
 
 parse_number("1,234.56")
 ## explicit locale specifying European grouping and decimal marks
@@ -49,8 +51,8 @@ parse_number(c("1", "2", "3", "NA", "Nothing"), na = c("NA", "Nothing"))
 \seealso{
 Other parsers: 
 \code{\link{col_skip}()},
-\code{\link{cols_condense}()},
 \code{\link{cols}()},
+\code{\link{cols_condense}()},
 \code{\link{parse_datetime}()},
 \code{\link{parse_factor}()},
 \code{\link{parse_guess}()},

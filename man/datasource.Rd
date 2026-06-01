@@ -19,12 +19,11 @@ datasource(
 Files ending in \code{.gz}, \code{.bz2}, \code{.xz}, or \code{.zip} will
 be automatically uncompressed. Files starting with \verb{http://},
 \verb{https://}, \verb{ftp://}, or \verb{ftps://} will be automatically
-downloaded. Remote gz files can also be automatically downloaded and
+downloaded. Remote \code{.gz} files can also be automatically downloaded and
 decompressed.
 
-Literal data is most useful for examples and tests. It must contain at
-least one new line to be recognised as data (instead of a path) or be a
-vector of greater than length 1.
+Literal data is most useful for examples and tests. To be recognised as
+literal data, wrap the input with \code{I()}.
 
 Using a value of \code{\link[=clipboard]{clipboard()}} will read from the system clipboard.}
 
@@ -43,7 +42,7 @@ datasource(readr_example("mtcars.csv"))
 datasource(readr_example("mtcars.csv.bz2"))
 datasource(readr_example("mtcars.csv.zip"))
 \dontrun{
-datasource("https://github.com/tidyverse/readr/raw/master/inst/extdata/mtcars.csv")
+datasource("https://github.com/tidyverse/readr/raw/main/inst/extdata/mtcars.csv")
 }
 
 # Connection

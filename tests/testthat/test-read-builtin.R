@@ -1,20 +1,20 @@
 test_that("read_builtin works", {
-  skip_if(interactive())
-  # fails with unquoted symbol (like data(storms, package = "dplyr"))
-  expect_error(read_builtin(storms, "dplyr"))
+  # fails with unquoted symbol
+  expect_snapshot(read_builtin(AirPassengers, "datasets"), error = TRUE)
+
+  # fails with an error if data set doesn't exist in package
+  expect_snapshot(read_builtin("nasa", "readr"), error = TRUE)
 
   # fails with error if the dataset namespace is not attached
-  unloadNamespace("dplyr")
-  expect_error(
-    read_builtin("storms")
-  )
-  # fails with an error if data set doesn't exist in package
-  expect_error(
-    read_builtin("nasa", "readr")
-  )
+  if (!"dplyr" %in% loadedNamespaces()) {
+    expect_snapshot(read_builtin("starwars"), error = TRUE)
+  }
+
   # works if data set exists in package
-  expect_true(is.data.frame(read_builtin("storms", "dplyr")))
+  expect_true(is.data.frame(read_builtin("BOD", "datasets")))
+
   # works if data set package is loaded
-  library(dplyr)
-  expect_true(is.data.frame(read_builtin("storms")))
+  if ("datasets" %in% loadedNamespaces()) {
+    expect_true(is.data.frame(read_builtin("BOD")))
+  }
 })

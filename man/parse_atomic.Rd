@@ -39,7 +39,7 @@ The default locale is US-centric (like R), but you can use
 the default time zone, encoding, decimal mark, big mark, and day/month
 names.}
 
-\item{trim_ws}{Should leading and trailing whitespace be trimmed from
+\item{trim_ws}{Should leading and trailing whitespace (ASCII spaces and tabs) be trimmed from
 each field before parsing it?}
 }
 \description{
@@ -65,8 +65,8 @@ parse_double(x, na = "-")
 \seealso{
 Other parsers: 
 \code{\link{col_skip}()},
-\code{\link{cols_condense}()},
 \code{\link{cols}()},
+\code{\link{cols_condense}()},
 \code{\link{parse_datetime}()},
 \code{\link{parse_factor}()},
 \code{\link{parse_guess}()},

@@ -2,7 +2,6 @@
 % Please edit documentation in R/read_table.R
 \name{read_table}
 \alias{read_table}
-\alias{read_table2}
 \title{Read whitespace-separated columns into a tibble}
 \usage{
 read_table(
@@ -16,20 +15,7 @@ read_table(
   guess_max = min(n_max, 1000),
   progress = show_progress(),
   comment = "",
-  skip_empty_rows = TRUE
-)
-
-read_table2(
-  file,
-  col_names = TRUE,
-  col_types = NULL,
-  locale = default_locale(),
-  na = "NA",
-  skip = 0,
-  n_max = Inf,
-  guess_max = min(n_max, 1000),
-  progress = show_progress(),
-  comment = "",
+  show_col_types = should_show_types(),
   skip_empty_rows = TRUE
 )
 }
@@ -40,12 +26,11 @@ read_table2(
 Files ending in \code{.gz}, \code{.bz2}, \code{.xz}, or \code{.zip} will
 be automatically uncompressed. Files starting with \verb{http://},
 \verb{https://}, \verb{ftp://}, or \verb{ftps://} will be automatically
-downloaded. Remote gz files can also be automatically downloaded and
+downloaded. Remote \code{.gz} files can also be automatically downloaded and
 decompressed.
 
-Literal data is most useful for examples and tests. It must contain at
-least one new line to be recognised as data (instead of a path) or be a
-vector of greater than length 1.
+Literal data is most useful for examples and tests. To be recognised as
+literal data, wrap the input with \code{I()}.
 
 Using a value of \code{\link[=clipboard]{clipboard()}} will read from the system clipboard.}
 
@@ -61,17 +46,19 @@ names of the columns, and the first row of the input will be read into
 the first row of the output data frame.
 
 Missing (\code{NA}) column names will generate a warning, and be filled
-in with dummy names \code{X1}, \code{X2} etc. Duplicate column names
-will generate a warning and be made unique with a numeric suffix.}
+in with dummy names \code{...1}, \code{...2} etc. Duplicate column names
+will generate a warning and be made unique, see \code{name_repair} to control
+how this is done.}
 
 \item{col_types}{One of \code{NULL}, a \code{\link[=cols]{cols()}} specification, or
 a string. See \code{vignette("readr")} for more details.
 
-If \code{NULL}, all column types will be imputed from the first 1000 rows
-on the input. This is convenient (and fast), but not robust. If the
-imputation fails, you'll need to supply the correct types yourself.
+If \code{NULL}, all column types will be inferred from \code{guess_max} rows of the
+input, interspersed throughout the file. This is convenient (and fast),
+but not robust. If the guessed types are wrong, you'll need to increase
+\code{guess_max} or supply the correct types yourself.
 
-If a column specification created by \code{\link[=cols]{cols()}}, it must contain
+Column specifications created by \code{\link[=list]{list()}} or \code{\link[=cols]{cols()}} must contain
 one column specification for each column. If you only want to read a
 subset of the columns, use \code{\link[=cols_only]{cols_only()}}.
 
@@ -89,11 +76,11 @@ character represents one column:
 \item t = time
 \item ? = guess
 \item _ or - = skip
+}
 
 By default, reading a file without a column specification will print a
 message showing what \code{readr} guessed they were. To remove this message,
-use \code{col_types = cols()}.
-}}
+set \code{show_col_types = FALSE} or set \code{options(readr.show_col_types = FALSE)}.}
 
 \item{locale}{The locale controls defaults that vary from place to place.
 The default locale is US-centric (like R), but you can use
@@ -106,48 +93,42 @@ option to \code{character()} to indicate no missing values.}
 
 \item{skip}{Number of lines to skip before reading data.}
 
-\item{n_max}{Maximum number of records to read.}
+\item{n_max}{Maximum number of lines to read.}
 
-\item{guess_max}{Maximum number of records to use for guessing column types.}
+\item{guess_max}{Maximum number of lines to use for guessing column types.
+Will never use more than the number of lines read.
+See \code{vignette("column-types", package = "readr")} for more details.}
 
 \item{progress}{Display a progress bar? By default it will only display
-in an interactive session and not while knitting a document. The display
-is updated every 50,000 values and will only display if estimated reading
-time is 5 seconds or more. The automatic progress bar can be disabled by
-setting option \code{readr.show_progress} to \code{FALSE}.}
+in an interactive session and not while knitting a document. The automatic
+progress bar can be disabled by setting option \code{readr.show_progress} to
+\code{FALSE}.}
 
 \item{comment}{A string used to identify comments. Any text after the
 comment characters will be silently ignored.}
+
+\item{show_col_types}{If \code{FALSE}, do not show the guessed column types. If
+\code{TRUE} always show the column types, even if they are supplied. If \code{NULL}
+(the default) only show the column types if they are not explicitly supplied
+by the \code{col_types} argument.}
 
 \item{skip_empty_rows}{Should blank rows be ignored altogether? i.e. If this
 option is \code{TRUE} then blank rows will not be represented at all.  If it is
 \code{FALSE} then they will be represented by \code{NA} values in all the columns.}
 }
 \description{
-\code{read_table()} and \code{read_table2()} are designed to read the type of textual
+\code{read_table()} is designed to read the type of textual
 data where each column is separated by one (or more) columns of space.
 
-\code{read_table2()} is like \code{\link[=read.table]{read.table()}}, it allows any number of whitespace
+\code{read_table()} is like \code{\link[=read.table]{read.table()}}, it allows any number of whitespace
 characters between columns, and the lines can be of different lengths.
 
-\code{read_table()} is more strict, each line must be the same length,
-and each field is in the same position in every line. It first finds empty columns and then
-parses like a fixed width file.
-
-\code{spec_table()} and \code{spec_table2()} return
-the column specifications rather than a data frame.
+\code{spec_table()} returns the column specifications rather than a data frame.
 }
 \examples{
-# One corner from http://www.masseyratings.com/cf/compare.htm
-massey <- readr_example("massey-rating.txt")
-cat(read_file(massey))
-read_table(massey)
-
-# Sample of 1978 fuel economy data from
-# http://www.fueleconomy.gov/feg/epadata/78data.zip
-epa <- readr_example("epa78.txt")
-cat(read_file(epa))
-read_table(epa, col_names = FALSE)
+ws <- readr_example("whitespace-sample.txt")
+writeLines(read_lines(ws))
+read_table(ws)
 }
 \seealso{
 \code{\link[=read_fwf]{read_fwf()}} to read fixed width files where each column

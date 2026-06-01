@@ -43,7 +43,7 @@ tokenizer_tsv(
 
 tokenizer_line(na = character(), skip_empty_rows = TRUE)
 
-tokenizer_log()
+tokenizer_log(trim_ws)
 
 tokenizer_fwf(
   begin,
@@ -64,13 +64,16 @@ tokenizer_ws(na = "NA", comment = "", skip_empty_rows = TRUE)
 \item{na}{Character vector of strings to interpret as missing values. Set this
 option to \code{character()} to indicate no missing values.}
 
-\item{quoted_na}{Should missing values inside quotes be treated as missing
-values (the default) or strings.}
+\item{quoted_na}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Should missing values
+inside quotes be treated as missing values (the default) or strings. This
+parameter is only supported in certain legacy functions (e.g., the
+\verb{read_*_chunked()} functions) or when requesting the legacy first edition
+parser with \code{\link[=read_delim]{read_delim()}} and friends.}
 
 \item{comment}{A string used to identify comments. Any text after the
 comment characters will be silently ignored.}
 
-\item{trim_ws}{Should leading and trailing whitespace be trimmed from
+\item{trim_ws}{Should leading and trailing whitespace (ASCII spaces and tabs) be trimmed from
 each field before parsing it?}
 
 \item{escape_double}{Does the file escape quotes by doubling them?

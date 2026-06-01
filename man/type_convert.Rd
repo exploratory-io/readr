@@ -9,7 +9,8 @@ type_convert(
   col_types = NULL,
   na = c("", "NA"),
   trim_ws = TRUE,
-  locale = default_locale()
+  locale = default_locale(),
+  guess_integer = FALSE
 )
 }
 \arguments{
@@ -23,7 +24,7 @@ If \code{NULL}, column types will be imputed using all rows.}
 \item{na}{Character vector of strings to interpret as missing values. Set this
 option to \code{character()} to indicate no missing values.}
 
-\item{trim_ws}{Should leading and trailing whitespace be trimmed from
+\item{trim_ws}{Should leading and trailing whitespace (ASCII spaces and tabs) be trimmed from
 each field before parsing it?}
 
 \item{locale}{The locale controls defaults that vary from place to place.
@@ -31,6 +32,9 @@ The default locale is US-centric (like R), but you can use
 \code{\link[=locale]{locale()}} to create your own locale that controls things like
 the default time zone, encoding, decimal mark, big mark, and day/month
 names.}
+
+\item{guess_integer}{If \code{TRUE}, guess integer types for whole numbers, if
+\code{FALSE} guess numeric type for all numbers.}
 }
 \description{
 This is useful if you need to do some manual munging - you can read the
@@ -59,7 +63,8 @@ str(type_convert(df))
 
 # first read the data as character
 data <- read_csv(readr_example("mtcars.csv"),
-                 col_types = cols(.default = col_character()))
+  col_types = list(.default = col_character())
+)
 str(data)
 # Then convert it with type_convert
 type_convert(data)

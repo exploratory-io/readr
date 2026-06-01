@@ -30,13 +30,25 @@ collector_find <- function(name) {
 #' x <- c("1", "2", "3", "NA")
 #' parse_vector(x, col_integer())
 #' parse_vector(x, col_double())
-parse_vector <- function(x, collector, na = c("", "NA"), locale = default_locale(), trim_ws = TRUE) {
+parse_vector <- function(
+  x,
+  collector,
+  na = c("", "NA"),
+  locale = default_locale(),
+  trim_ws = TRUE
+) {
   stopifnot(is.character(x))
   if (is.character(collector)) {
     collector <- collector_find(collector)
   }
 
-  warn_problems(parse_vector_(x, collector, na = na, locale_ = locale, trim_ws = trim_ws))
+  warn_problems(parse_vector_(
+    x,
+    collector,
+    na = na,
+    locale_ = locale,
+    trim_ws = trim_ws
+  ))
 }
 
 #' Parse logicals, integers, and reals
@@ -69,25 +81,45 @@ NULL
 
 #' @rdname parse_atomic
 #' @export
-parse_logical <- function(x, na = c("", "NA"), locale = default_locale(), trim_ws = TRUE) {
+parse_logical <- function(
+  x,
+  na = c("", "NA"),
+  locale = default_locale(),
+  trim_ws = TRUE
+) {
   parse_vector(x, col_logical(), na = na, locale = locale, trim_ws = trim_ws)
 }
 
 #' @rdname parse_atomic
 #' @export
-parse_integer <- function(x, na = c("", "NA"), locale = default_locale(), trim_ws = TRUE) {
+parse_integer <- function(
+  x,
+  na = c("", "NA"),
+  locale = default_locale(),
+  trim_ws = TRUE
+) {
   parse_vector(x, col_integer(), na = na, locale = locale, trim_ws = trim_ws)
 }
 
 #' @rdname parse_atomic
 #' @export
-parse_double <- function(x, na = c("", "NA"), locale = default_locale(), trim_ws = TRUE) {
+parse_double <- function(
+  x,
+  na = c("", "NA"),
+  locale = default_locale(),
+  trim_ws = TRUE
+) {
   parse_vector(x, col_double(), na = na, locale = locale, trim_ws = trim_ws)
 }
 
 #' @rdname parse_atomic
 #' @export
-parse_character <- function(x, na = c("", "NA"), locale = default_locale(), trim_ws = TRUE) {
+parse_character <- function(
+  x,
+  na = c("", "NA"),
+  locale = default_locale(),
+  trim_ws = TRUE
+) {
   parse_vector(x, col_character(), na = na, locale = locale, trim_ws = trim_ws)
 }
 
@@ -128,8 +160,9 @@ col_skip <- function() {
 
 #' Parse numbers, flexibly
 #'
-#' This drops any non-numeric characters before or after the first number.
-#' The grouping mark specified by the locale is ignored inside the number.
+#' This parses the first number it finds, dropping any non-numeric characters
+#' before the first number and all characters after the first number. The
+#' grouping mark specified by the locale is ignored inside the number.
 #'
 #' @inheritParams parse_atomic
 #' @inheritParams tokenizer_delim
@@ -139,8 +172,9 @@ col_skip <- function() {
 #' @export
 #' @examples
 #' ## These all return 1000
-#' parse_number("$1,000")     ## leading $ and grouping character , ignored
-#' parse_number("euro1,000")  ## leading non-numeric euro ignored
+#' parse_number("$1,000") ## leading `$` and grouping character `,` ignored
+#' parse_number("euro1,000") ## leading non-numeric euro ignored
+#' parse_number("t1000t1000") ## only parses first number found
 #'
 #' parse_number("1,234.56")
 #' ## explicit locale specifying European grouping and decimal marks
@@ -151,7 +185,12 @@ col_skip <- function() {
 #' ## Specifying strings for NAs
 #' parse_number(c("1", "2", "3", "NA"))
 #' parse_number(c("1", "2", "3", "NA", "Nothing"), na = c("NA", "Nothing"))
-parse_number <- function(x, na = c("", "NA"), locale = default_locale(), trim_ws = TRUE) {
+parse_number <- function(
+  x,
+  na = c("", "NA"),
+  locale = default_locale(),
+  trim_ws = TRUE
+) {
   parse_vector(x, col_number(), na = na, locale = locale, trim_ws = trim_ws)
 }
 
@@ -180,8 +219,8 @@ col_number <- function() {
 #' parse_guess(c("FALSE", "TRUE", "F", "T"))
 #'
 #' # Integers and doubles
-#' parse_guess(c("1","2","3"))
-#' parse_guess(c("1.6","2.6","3.4"))
+#' parse_guess(c("1", "2", "3"))
+#' parse_guess(c("1.6", "2.6", "3.4"))
 #'
 #' # Numbers containing grouping mark
 #' guess_parser("1,234,566")
@@ -190,8 +229,20 @@ col_number <- function() {
 #' # ISO 8601 date times
 #' guess_parser(c("2010-10-10"))
 #' parse_guess(c("2010-10-10"))
-parse_guess <- function(x, na = c("", "NA"), locale = default_locale(), trim_ws = TRUE, guess_integer = FALSE) {
-  parse_vector(x, guess_parser(x, locale, guess_integer = guess_integer, na = na), na = na, locale = locale, trim_ws = trim_ws)
+parse_guess <- function(
+  x,
+  na = c("", "NA"),
+  locale = default_locale(),
+  trim_ws = TRUE,
+  guess_integer = FALSE
+) {
+  parse_vector(
+    x,
+    guess_parser(x, locale, guess_integer = guess_integer, na = na),
+    na = na,
+    locale = locale,
+    trim_ws = trim_ws
+  )
 }
 
 #' @rdname parse_guess
@@ -204,7 +255,12 @@ col_guess <- function() {
 #' @param guess_integer If `TRUE`, guess integer types for whole numbers, if
 #'   `FALSE` guess numeric type for all numbers.
 #' @export
-guess_parser <- function(x, locale = default_locale(), guess_integer = FALSE, na = c("", "NA")) {
+guess_parser <- function(
+  x,
+  locale = default_locale(),
+  guess_integer = FALSE,
+  na = c("", "NA")
+) {
   x[x %in% na] <- NA_character_
 
   stopifnot(is.locale(locale))
@@ -214,42 +270,78 @@ guess_parser <- function(x, locale = default_locale(), guess_integer = FALSE, na
 
 #' Parse factors
 #'
-#' `parse_factor` is similar to [factor()], but will generate
-#' warnings if elements of `x` are not found in `levels`.
+#' `parse_factor()` is similar to [factor()], but generates a warning if
+#' `levels` have been specified and some elements of `x` are not found in those
+#' `levels`.
 #'
-#' @param levels Character vector providing set of allowed levels. if `NULL`,
-#'   will generate levels based on the unique values of `x`, ordered by order
-#'   of appearance in `x`.
+#' @param levels Character vector of the allowed levels. When `levels = NULL`
+#'   (the default), `levels` are discovered from the unique values of `x`, in
+#'   the order in which they appear in `x`.
 #' @param ordered Is it an ordered factor?
-#' @param include_na If `NA` are present, include as an explicit factor to level?
+#' @param include_na If `TRUE` and `x` contains at least one `NA`, then `NA`
+#'   is included in the levels of the constructed factor.
+#'
 #' @inheritParams parse_atomic
 #' @inheritParams tokenizer_delim
 #' @inheritParams read_delim
 #' @family parsers
 #' @export
 #' @examples
-#' parse_factor(c("a", "b"), letters)
+#' # discover the levels from the data
+#' parse_factor(c("a", "b"))
+#' parse_factor(c("a", "b", "-99"))
+#' parse_factor(c("a", "b", "-99"), na = c("", "NA", "-99"))
+#' parse_factor(c("a", "b", "-99"), na = c("", "NA", "-99"), include_na = FALSE)
+#'
+#' # provide the levels explicitly
+#' parse_factor(c("a", "b"), levels = letters[1:5])
 #'
 #' x <- c("cat", "dog", "caw")
-#' levels <- c("cat", "dog", "cow")
+#' animals <- c("cat", "dog", "cow")
 #'
-#' # Base R factor() silently converts unknown levels to NA
-#' x1 <- factor(x, levels)
+#' # base::factor() silently converts elements that do not match any levels to
+#' # NA
+#' factor(x, levels = animals)
 #'
-#' # parse_factor generates a warning & problems
-#' x2 <- parse_factor(x, levels)
-#'
-#' # Using an argument of `NULL` will generate levels based on values of `x`
-#' x2 <- parse_factor(x, levels = NULL)
-parse_factor <- function(x, levels = NULL, ordered = FALSE, na = c("", "NA"),
-                         locale = default_locale(), include_na = TRUE, trim_ws = TRUE) {
-  parse_vector(x, col_factor(levels, ordered, include_na), na = na, locale = locale, trim_ws = trim_ws)
+#' # parse_factor() generates same factor as base::factor() but throws a warning
+#' # and reports problems
+#' parse_factor(x, levels = animals)
+parse_factor <- function(
+  x,
+  levels = NULL,
+  ordered = FALSE,
+  na = c("", "NA"),
+  locale = default_locale(),
+  include_na = TRUE,
+  trim_ws = TRUE
+) {
+  parse_vector(
+    x,
+    col_factor(levels, ordered, include_na),
+    na = na,
+    locale = locale,
+    trim_ws = trim_ws
+  )
 }
 
 #' @rdname parse_factor
 #' @export
 col_factor <- function(levels = NULL, ordered = FALSE, include_na = FALSE) {
-  collector("factor", levels = levels, ordered = ordered, include_na = include_na)
+  if (!(is.null(levels) || is.character(levels))) {
+    stop(
+      sprintf(
+        "`levels` must be `NULL` or a character vector:\n- `levels` is a '%s'",
+        class(levels)
+      ),
+      call. = FALSE
+    )
+  }
+  collector(
+    "factor",
+    levels = levels,
+    ordered = ordered,
+    include_na = include_na
+  )
 }
 
 # More complex ------------------------------------------------------------
@@ -260,55 +352,48 @@ col_factor <- function(levels = NULL, ordered = FALSE, include_na = FALSE) {
 #' `readr` uses a format specification similar to [strptime()].
 #' There are three types of element:
 #'
-#' \enumerate{
-#'   \item Date components are specified with "%" followed by a letter.
-#'     For example "%Y" matches a 4 digit year, "%m", matches a 2 digit
-#'     month and "%d" matches a 2 digit day. Month and day default to `1`,
-#'     (i.e. Jan 1st) if not present, for example if only a year is given.
-#'   \item Whitespace is any sequence of zero or more whitespace characters.
-#'   \item Any other character is matched exactly.
-#' }
+#' 1. Date components are specified with "%" followed by a letter. For example
+#'   "%Y" matches a 4 digit year, "%m", matches a 2 digit month and "%d" matches
+#'   a 2 digit day. Month and day default to `1`, (i.e. Jan 1st) if not present,
+#'   for example if only a year is given.
+#' 2. Whitespace is any sequence of zero or more whitespace characters.
+#' 3. Any other character is matched exactly.
 #'
 #' `parse_datetime()` recognises the following format specifications:
-#' \itemize{
-#'   \item Year: "%Y" (4 digits). "%y" (2 digits); 00-69 -> 2000-2069,
-#'     70-99 -> 1970-1999.
-#'   \item Month: "%m" (2 digits), "%b" (abbreviated name in current
-#'     locale), "%B" (full name in current locale).
-#'   \item Day: "%d" (2 digits), "%e" (optional leading space),
-#'     "%a" (abbreviated name in current locale).
-#'   \item Hour: "%H" or "%I" or "%h", use I (and not H) with AM/PM,
-#'     use h (and not H) if your times represent durations longer than one day.
-#'   \item Minutes: "%M"
-#'   \item Seconds: "%S" (integer seconds), "%OS" (partial seconds)
-#'   \item Time zone: "%Z" (as name, e.g. "America/Chicago"), "%z" (as
-#'     offset from UTC, e.g. "+0800")
-#'   \item AM/PM indicator: "%p".
-#'   \item Non-digits: "%." skips one non-digit character,
-#'     "%+" skips one or more non-digit characters,
-#'     "%*" skips any number of non-digits characters.
-#'   \item Automatic parsers: "%AD" parses with a flexible YMD parser,
-#'      "%AT" parses with a flexible HMS parser.
-#'   \item Shortcuts: "%D" = "%m/%d/%y",  "%F" = "%Y-%m-%d",
-#'       "%R" = "%H:%M", "%T" = "%H:%M:%S",  "%x" = "%y/%m/%d".
-#' }
+#'
+#' * Year: "%Y" (4 digits). "%y" (2 digits); 00-69 -> 2000-2069, 70-99 ->
+#'   1970-1999.
+#' * Month: "%m" (2 digits), "%b" (abbreviated name in current locale), "%B"
+#'   (full name in current locale).
+#' * Day: "%d" (2 digits), "%e" (optional leading space), "%a" (abbreviated
+#'   name in current locale).
+#' * Hour: "%H" or "%I" or "%h", use I (and not H) with AM/PM, use h (and not H)
+#'   if your times represent durations longer than one day.
+#' * Minutes: "%M"
+#' * Seconds: "%S" (integer seconds), "%OS" (partial seconds)
+#' * Time zone: "%Z" (as name, e.g. "America/Chicago"), "%z" (as offset from
+#'   UTC, e.g. "+0800")
+#' * AM/PM indicator: "%p".
+#' * Non-digits: "%." skips one non-digit character, "%+" skips one or more
+#'   non-digit characters, "%*" skips any number of non-digits characters.
+#' * Automatic parsers: "%AD" parses with a flexible YMD parser, "%AT" parses
+#'   with a flexible HMS parser.
+#' * Time since the Unix epoch: "%s" decimal seconds since the Unix epoch.
+#' * Shortcuts: "%D" = "%m/%d/%y", "%F" = "%Y-%m-%d", "%R" = "%H:%M", "%T" =
+#'   "%H:%M:%S", "%x" = "%y/%m/%d".
 #'
 #' @section ISO8601 support:
 #'
 #' Currently, readr does not support all of ISO8601. Missing features:
 #'
-#' \itemize{
-#' \item Week & weekday specifications, e.g. "2013-W05", "2013-W05-10"
-#' \item Ordinal dates, e.g. "2013-095".
-#' \item Using commas instead of a period for decimal separator
-#' }
+#' * Week & weekday specifications, e.g. "2013-W05", "2013-W05-10".
+#' * Ordinal dates, e.g. "2013-095".
+#' * Using commas instead of a period for decimal separator.
 #'
 #' The parser is also a little laxer than ISO8601:
 #'
-#' \itemize{
-#' \item Dates and times can be separated with a space, not just T.
-#' \item Mostly correct specifications like "2009-05-19 14:" and  "200912-01" work.
-#' }
+#' * Dates and times can be separated with a space, not just T.
+#' * Mostly correct specifications like "2009-05-19 14:" and "200912-01" work.
 #'
 #' @param x A character vector of dates to parse.
 #' @param format A format specification, as described below. If set to "",
@@ -346,9 +431,11 @@ col_factor <- function(levels = NULL, ordered = FALSE, include_na = FALSE) {
 #' # Use the locale parameter to control the default time zone
 #' # (but note UTC is considerably faster than other options)
 #' parse_datetime("2010/01/01 12:00", "%Y/%m/%d %H:%M",
-#'   locale = locale(tz = "US/Central"))
+#'   locale = locale(tz = "US/Central")
+#' )
 #' parse_datetime("2010/01/01 12:00", "%Y/%m/%d %H:%M",
-#'   locale = locale(tz = "US/Eastern"))
+#'   locale = locale(tz = "US/Eastern")
+#' )
 #'
 #' # Unlike strptime, the format specification must match the complete
 #' # string (ignoring leading and trailing whitespace). This avoids common
@@ -384,19 +471,43 @@ col_factor <- function(levels = NULL, ordered = FALSE, include_na = FALSE) {
 #' parse_datetime("1979-10-14T1010Z", locale = us_central)
 #' # Your current time zone
 #' parse_datetime("1979-10-14T1010", locale = locale(tz = ""))
-parse_datetime <- function(x, format = "", na = c("", "NA"), locale = default_locale(), trim_ws = TRUE) {
-  parse_vector(x, col_datetime(format), na = na, locale = locale, trim_ws = trim_ws)
+parse_datetime <- function(
+  x,
+  format = "",
+  na = c("", "NA"),
+  locale = default_locale(),
+  trim_ws = TRUE
+) {
+  parse_vector(
+    x,
+    col_datetime(format),
+    na = na,
+    locale = locale,
+    trim_ws = trim_ws
+  )
 }
 
 #' @rdname parse_datetime
 #' @export
-parse_date <- function(x, format = "", na = c("", "NA"), locale = default_locale(), trim_ws = TRUE) {
+parse_date <- function(
+  x,
+  format = "",
+  na = c("", "NA"),
+  locale = default_locale(),
+  trim_ws = TRUE
+) {
   parse_vector(x, col_date(format), na = na, locale = locale, trim_ws = trim_ws)
 }
 
 #' @rdname parse_datetime
 #' @export
-parse_time <- function(x, format = "", na = c("", "NA"), locale = default_locale(), trim_ws = TRUE) {
+parse_time <- function(
+  x,
+  format = "",
+  na = c("", "NA"),
+  locale = default_locale(),
+  trim_ws = TRUE
+) {
   parse_vector(x, col_time(format), na = na, locale = locale, trim_ws = trim_ws)
 }
 

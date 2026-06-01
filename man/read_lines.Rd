@@ -10,13 +10,21 @@ read_lines(
   file,
   skip = 0,
   skip_empty_rows = FALSE,
-  n_max = -1L,
+  n_max = Inf,
   locale = default_locale(),
   na = character(),
+  lazy = should_read_lazy(),
+  num_threads = readr_threads(),
   progress = show_progress()
 )
 
-read_lines_raw(file, skip = 0, n_max = -1L, progress = show_progress())
+read_lines_raw(
+  file,
+  skip = 0,
+  n_max = -1L,
+  num_threads = readr_threads(),
+  progress = show_progress()
+)
 
 write_lines(
   x,
@@ -24,7 +32,7 @@ write_lines(
   sep = "\\n",
   na = "NA",
   append = FALSE,
-  path = deprecated()
+  num_threads = readr_threads()
 )
 }
 \arguments{
@@ -34,12 +42,11 @@ write_lines(
 Files ending in \code{.gz}, \code{.bz2}, \code{.xz}, or \code{.zip} will
 be automatically uncompressed. Files starting with \verb{http://},
 \verb{https://}, \verb{ftp://}, or \verb{ftps://} will be automatically
-downloaded. Remote gz files can also be automatically downloaded and
+downloaded. Remote \code{.gz} files can also be automatically downloaded and
 decompressed.
 
-Literal data is most useful for examples and tests. It must contain at
-least one new line to be recognised as data (instead of a path) or be a
-vector of greater than length 1.
+Literal data is most useful for examples and tests. To be recognised as
+literal data, wrap the input with \code{I()}.
 
 Using a value of \code{\link[=clipboard]{clipboard()}} will read from the system clipboard.}
 
@@ -61,11 +68,26 @@ names.}
 \item{na}{Character vector of strings to interpret as missing values. Set this
 option to \code{character()} to indicate no missing values.}
 
+\item{lazy}{Read values lazily? By default, this is \code{FALSE}, because there
+are special considerations when reading a file lazily that have tripped up
+some users. Specifically, things get tricky when reading and then writing
+back into the same file. But, in general, lazy reading (\code{lazy = TRUE}) has
+many benefits, especially for interactive use and when your downstream work
+only involves a subset of the rows or columns.
+
+Learn more in \code{\link[=should_read_lazy]{should_read_lazy()}} and in the documentation for the
+\code{altrep} argument of \code{\link[vroom:vroom]{vroom::vroom()}}.}
+
+\item{num_threads}{The number of processing threads to use for initial
+parsing and lazy reading of data. If your data contains newlines within
+fields the parser should automatically detect this and fall back to using
+one thread only. However if you know your file has newlines within quoted
+fields it is safest to set \code{num_threads = 1} explicitly.}
+
 \item{progress}{Display a progress bar? By default it will only display
-in an interactive session and not while knitting a document. The display
-is updated every 50,000 values and will only display if estimated reading
-time is 5 seconds or more. The automatic progress bar can be disabled by
-setting option \code{readr.show_progress} to \code{FALSE}.}
+in an interactive session and not while knitting a document. The automatic
+progress bar can be disabled by setting option \code{readr.show_progress} to
+\code{FALSE}.}
 
 \item{x}{A character vector or list of raw vectors to write to disk.}
 
@@ -76,8 +98,6 @@ systems like macOS and linux. For native windows (CRLF) separators use
 \item{append}{If \code{FALSE}, will overwrite existing file. If \code{TRUE},
 will append to existing file. In both cases, if the file does not exist a new
 file is created.}
-
-\item{path}{\Sexpr[results=rd, stage=render]{lifecycle::badge("deprecated")}}
 }
 \value{
 \code{read_lines()}: A character vector with one element for each line.
@@ -99,7 +119,7 @@ read_lines_raw(file.path(R.home("doc"), "AUTHORS"), n_max = 10)
 tmp <- tempfile()
 
 write_lines(rownames(mtcars), tmp)
-read_lines(tmp)
+read_lines(tmp, lazy = FALSE)
 read_file(tmp) # note trailing \n
 
 write_lines(airquality$Ozone, tmp, na = "-1")

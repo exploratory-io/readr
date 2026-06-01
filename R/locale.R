@@ -32,24 +32,38 @@
 #' @param asciify Should diacritics be stripped from date names and converted to
 #'   ASCII? This is useful if you're dealing with ASCII data where the correct
 #'   spellings have been lost. Requires the \pkg{stringi} package.
+#' @param date_order Order of date components for auto-detection. One of
+#'   `"ymd"`, `"ydm"`, `"mdy"`, `"myd"`, `"dmy"`, `"dym"`, or those combined
+#'   with a time suffix: `"_hms"`, `"_hm"`, or `"_h"` (e.g. `"mdy_hms"`).
+#'   Use `NULL` (default) for automatic detection.
 #' @export
 #' @examples
 #' locale()
 #' locale("fr")
 #'
-#' # South American locale
+#' # A South American locale
 #' locale("es", decimal_mark = ",")
-locale <- function(date_names = "en",
-                   date_format = "%AD", time_format = "%AT",
-                   decimal_mark = ".", grouping_mark = ",",
-                   tz = "UTC", encoding = "UTF-8",
-                   asciify = FALSE) {
+locale <- function(
+  date_names = "en",
+  date_format = "%AD",
+  time_format = "%AT",
+  decimal_mark = ".",
+  grouping_mark = ",",
+  tz = "UTC",
+  encoding = "UTF-8",
+  asciify = FALSE,
+  date_order = NULL
+) {
   if (is.character(date_names)) {
     date_names <- date_names_lang(date_names)
   }
   stopifnot(is.date_names(date_names))
   if (asciify) {
-    date_names[] <- lapply(date_names, stringi::stri_trans_general, id = "latin-ascii")
+    date_names[] <- lapply(
+      date_names,
+      stringi::stri_trans_general,
+      id = "latin-ascii"
+    )
   }
 
   if (missing(grouping_mark) && !missing(decimal_mark)) {
@@ -59,13 +73,30 @@ locale <- function(date_names = "en",
   }
 
   stopifnot(decimal_mark %in% c(".", ","))
-  stopifnot(is.character(grouping_mark), length(grouping_mark) == 1)
+  check_string(grouping_mark)
   if (decimal_mark == grouping_mark) {
     stop("`decimal_mark` and `grouping_mark` must be different", call. = FALSE)
   }
 
-  check_tz(tz)
+  tz <- check_tz(tz)
   check_encoding(encoding)
+
+  if (!is.null(date_order)) check_string(date_order)
+
+  valid_date_orders <- c(
+    "ymd", "ydm", "mdy", "myd", "dmy", "dym",
+    "ymd_hms", "ymd_hm", "ymd_h",
+    "mdy_hms", "mdy_hm", "mdy_h",
+    "dmy_hms", "dmy_hm", "dmy_h",
+    "ydm_hms", "ydm_hm", "ydm_h"
+  )
+  if (!is.null(date_order) && !date_order %in% valid_date_orders) {
+    stop(
+      "`date_order` must be NULL or one of: ",
+      paste(valid_date_orders, collapse = ", "),
+      call. = FALSE
+    )
+  }
 
   structure(
     list(
@@ -75,7 +106,8 @@ locale <- function(date_names = "en",
       decimal_mark = decimal_mark,
       grouping_mark = grouping_mark,
       tz = tz,
-      encoding = encoding
+      encoding = encoding,
+      date_order = date_order
     ),
     class = "locale"
   )
@@ -86,9 +118,21 @@ is.locale <- function(x) inherits(x, "locale")
 #' @export
 print.locale <- function(x, ...) {
   cat("<locale>\n")
-  cat("Numbers:  ", prettyNum(123456.78, big.mark = x$grouping_mark,
-    decimal.mark = x$decimal_mark, digits = 8), "\n", sep = "")
+  cat(
+    "Numbers:  ",
+    prettyNum(
+      123456.78,
+      big.mark = x$grouping_mark,
+      decimal.mark = x$decimal_mark,
+      digits = 8
+    ),
+    "\n",
+    sep = ""
+  )
   cat("Formats:  ", x$date_format, " / ", x$time_format, "\n", sep = "")
+  if (!is.null(x$date_order)) {
+    cat("Date order: ", x$date_order, "\n", sep = "")
+  }
   cat("Timezone: ", x$tz, "\n", sep = "")
   cat("Encoding: ", x$encoding, "\n", sep = "")
   print(x$date_names)
@@ -107,21 +151,43 @@ default_locale <- function() {
 }
 
 check_tz <- function(x) {
-  stopifnot(is.character(x), length(x) == 1)
+  check_string(x, nm = "tz")
 
-  if (identical(x, ""))
-    return(TRUE)
+  if (identical(x, "")) {
+    x <- Sys.timezone()
 
-  if (x %in% OlsonNames())
-    return(TRUE)
+    if (identical(x, "") || identical(x, NA_character_)) {
+      x <- "UTC"
+    }
+  }
 
-  stop("Unknown TZ ", x, call. = FALSE)
+  if (x %in% tzdb::tzdb_names()) {
+    x
+  } else {
+    stop("Unknown TZ ", x, call. = FALSE)
+  }
 }
+
 check_encoding <- function(x) {
-  stopifnot(is.character(x), length(x) == 1)
+  check_string(x, nm = "encoding")
 
-  if (tolower(x) %in% tolower(iconvlist()))
+  ## portable encoding names
+  if (x %in% c("latin1", "UTF-8")) {
     return(TRUE)
+  }
 
-  stop("Unknown encoding ", x, call. = FALSE)
+  ## 'iconvlist' could be incomplete (musl) or even unavailable
+  known <- tryCatch(iconvlist(), error = identity)
+  if (inherits(known, "error")) {
+    warning("Could not check `encoding` against `iconvlist()`.", call. = FALSE)
+  } else if (tolower(x) %in% tolower(known)) {
+    TRUE
+  } else {
+    warning(
+      "Unknown encoding ",
+      encodeString(x, quote = '"'),
+      ".",
+      call. = FALSE
+    )
+  }
 }

@@ -29,6 +29,7 @@
 ^pkgdown$
 ^rcon$
 ^inst/rcon$
+^inst/bench$
 ^azure-pipelines\.yml$
 ^LICENSE\.md$
 ^\.github/workflows/R-CMD-check\.yaml$
@@ -36,3 +37,13 @@
 ^\.github/workflows/pr-commands\.yaml$
 ^.clangd$
 ^compile_commands.json$
+^[^/]+.csv
+^MAINTENANCE\.md$
+^doc$
+^Meta$
+^CRAN-SUBMISSION$
+^\.vscode$
+^[.]?air[.]toml$
+^CLAUDE\.md$
+^\.claude$
+^scratch\.R$

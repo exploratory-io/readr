@@ -12,10 +12,11 @@
 #include "LocaleInfo.h"
 #include "Token.h"
 #include "Warnings.h"
-#include <boost/shared_ptr.hpp>
+#include <map>
+#include <memory>
 
 class Collector;
-typedef boost::shared_ptr<Collector> CollectorPtr;
+typedef std::shared_ptr<Collector> CollectorPtr;
 
 class Collector {
 protected:
@@ -47,17 +48,7 @@ public:
     if (column_ == R_NilValue)
       return;
 
-#if R_VERSION >= R_Version(3, 4, 0)
-    if (n > 0 && n < n_) {
-      SET_TRUELENGTH(column_, n_);
-      SETLENGTH(column_, n);
-      SET_GROWABLE_BIT(column_);
-    } else {
-      column_ = Rf_lengthgets(column_, n);
-    }
-#else
     column_ = Rf_lengthgets(column_, n);
-#endif
 
     n_ = n;
   }
@@ -84,7 +75,7 @@ public:
     warn(row, col, expected, std::string(actual.first, actual.second));
   }
 
-  static CollectorPtr create(cpp11::list spec, LocaleInfo* pLocale);
+  static CollectorPtr create(const cpp11::list& spec, LocaleInfo* pLocale);
 };
 
 // Character -------------------------------------------------------------------
@@ -104,12 +95,14 @@ public:
 class CollectorDate : public Collector {
   std::string format_;
   DateTimeParser parser_;
+  LocaleInfo* pLocale_;
 
 public:
   CollectorDate(LocaleInfo* pLocale, const std::string& format)
       : Collector(cpp11::writable::doubles(R_xlen_t(0))),
         format_(format),
-        parser_(pLocale) {}
+        parser_(pLocale),
+        pLocale_(pLocale) {}
 
   void setValue(int i, const Token& t);
 
@@ -125,13 +118,15 @@ class CollectorDateTime : public Collector {
   std::string format_;
   DateTimeParser parser_;
   std::string tz_;
+  LocaleInfo* pLocale_;
 
 public:
   CollectorDateTime(LocaleInfo* pLocale, const std::string& format)
       : Collector(cpp11::writable::doubles(R_xlen_t(0))),
         format_(format),
         parser_(pLocale),
-        tz_(pLocale->tz_) {}
+        tz_(pLocale->tz_),
+        pLocale_(pLocale) {}
 
   void setValue(int i, const Token& t);
 
@@ -158,9 +153,9 @@ class CollectorFactor : public Collector {
   std::vector<cpp11::r_string> levels_;
   std::map<cpp11::r_string, int> levelset_;
   bool ordered_, implicitLevels_, includeNa_;
-  boost::container::string buffer_;
+  std::string buffer_;
 
-  void insert(int i, cpp11::r_string str, const Token& t);
+  void insert(int i, const cpp11::r_string& str, const Token& t);
 
 public:
   CollectorFactor(
@@ -271,10 +266,12 @@ public:
 // Helpers ---------------------------------------------------------------------
 
 std::vector<CollectorPtr>
-collectorsCreate(cpp11::list specs, LocaleInfo* pLocale);
+collectorsCreate(const cpp11::list& specs, LocaleInfo* pLocale);
 void collectorsResize(std::vector<CollectorPtr>& collectors, int n);
 void collectorsClear(std::vector<CollectorPtr>& collectors);
 std::string collectorGuess(
-    cpp11::strings input, cpp11::list locale_, bool guessInteger = false);
+    const cpp11::strings& input,
+    const cpp11::list& locale_,
+    bool guessInteger = false);
 
 #endif
