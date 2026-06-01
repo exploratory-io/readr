@@ -122,6 +122,13 @@ void CollectorDate::setValue(int i, const Token& t) {
       res = parser_.parseDateOrder(pLocale_->dateOrder_);
     } else {
       res = parser_.parseLocaleDate();
+      if (!res) {
+        // Fall back to the year-last (M/D/Y or D/M/Y) heuristic so MDY/DMY
+        // dates (including 2-digit years) materialize, matching the guesser
+        // in CollectorGuess.cpp isDate(). (Issue #36088)
+        parser_.setDate(std_string.c_str());
+        res = parser_.parseYearLastHeuristic();
+      }
     }
 
     if (!res) {
@@ -165,6 +172,13 @@ void CollectorDateTime::setValue(int i, const Token& t) {
       res = parser_.parseDateOrder(pLocale_->dateOrder_);
     } else {
       res = parser_.parseISO8601();
+      if (!res) {
+        // Fall back to the year-last (M/D/Y or D/M/Y) datetime heuristic so
+        // MDY/DMY datetimes (including 2-digit years) materialize, matching
+        // the guesser in CollectorGuess.cpp isDateTime(). (Issue #36088)
+        parser_.setDate(std_string.c_str());
+        res = parser_.parseYearLastHeuristicDateTime();
+      }
     }
 
     if (!res) {
